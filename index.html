@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#041520">
+  <title>ПЕЛЕНГ · Підводна експедиція</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#020f19;display:grid;place-items:center;height:100dvh;color:#c5eef0;overflow:hidden}
+    canvas{display:block;width:min(100vw,177.77778dvh);height:auto;touch-action:none;outline:0;user-select:none;-webkit-user-select:none}
+  </style>
+</head>
+<body>
+  <canvas width="1280" height="720" tabindex="0" aria-label="Пеленг. Керування стрілками або WASD, пробіл запускає сонар, Escape ставить гру на паузу. Enter для вибору."></canvas>
+  <noscript>Для гри потрібно ввімкнути JavaScript.</noscript>
+  <script src="src/sim.js"></script>
+  <script src="src/ocean.js"></script>
+  <script src="src/art.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/view.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
