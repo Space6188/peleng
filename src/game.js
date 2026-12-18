@@ -23,7 +23,32 @@
     aim = null; pulse = false; lag = 0;
     ui.screen = screen;
     ui.active = active;
+    if(screen==='map') ui.mapIndex=Number(active.slice(-1));
+    canvas.style.cursor='default';
     draw();
+  }
+  function chart() {
+    show('map','level'+Math.max(0,save.stars.indexOf(0)));
+  }
+  function prologue(destination) {
+    Object.assign(ui,{destination,chapter:0,elapsed:0,hold:false});
+    show('intro','scene');
+  }
+  function page(step) {
+    if(ui.chapter+step>=3) {
+      save.storySeen=true;
+      persist();
+      if(ui.destination==='home') return show('home','start');
+      if(ui.destination==='map') return chart();
+      return sector(ui.mapIndex);
+    }
+    ui.chapter=Math.max(0,ui.chapter+step);
+    ui.elapsed=ui.hold ? .46 : 0;
+    show('intro','scene');
+  }
+  function focusLevel(i) {
+    ui.mapIndex=i;
+    ui.active='level'+i;
   }
   function sector(i) {
     ui.index = i;
@@ -57,15 +82,24 @@
       return;
     }
     Sound.play('click');
-    if(action === 'start') sector(Math.max(0,save.stars.indexOf(0)));
-    if(action === 'map' || action === 'chart') show('map','level0');
+    if(action === 'start') return save.storySeen ? chart() : prologue('map');
+    if(action === 'story') return prologue('home');
+    if(action === 'scene') return page(1);
+    if(action === 'prevScene') return page(-1);
+    if(action === 'skip') return page(3);
+    if(action === 'hold') { ui.hold=!ui.hold; return; }
+    if(action === 'map' || action === 'chart') return chart();
     if(action === 'return' || action === 'home') { ui.index=0;show('home','start'); }
     if(action === 'help') show('help','return');
     if(action === 'back') {
       if(['upgrade','brief'].includes(ui.screen)) show('map','level'+ui.index);
       else choose('home');
     }
-    if(action.startsWith('level')) sector(+action.slice(-1));
+    if(action.startsWith('level') || action==='launch') {
+      if(action!=='launch') focusLevel(+action.slice(-1));
+      if(ui.mapIndex>0&&!save.stars[ui.mapIndex-1]) return;
+      return save.storySeen ? sector(ui.mapIndex) : prologue('sector');
+    }
     if(action === 'dive' || action === 'retry') start();
     if(action === 'pause') show('pause','resume');
     if(action === 'resume') show('play');
@@ -77,6 +111,7 @@
     }
   }
   function select(step) {
+    if(ui.screen==='map') return focusLevel((ui.mapIndex+step+3)%3);
     const ids=buttons.map(b=>b.id).filter(k=>!['sound','full','back'].includes(k));
     let i = ids.indexOf(ui.active);
     ui.active = ids[i<0?0:(i+step+ids.length)%ids.length];
@@ -93,6 +128,11 @@
     keys.add(k);
     if(k==='KeyM') return choose('sound');
     if(k==='KeyF') return fullscreen();
+    if(ui.screen==='intro') {
+      if(k==='Escape') return choose('skip');
+      if(k==='KeyP') return choose('hold');
+      return choose([...left,...up].includes(k)?'prevScene':'scene');
+    }
     if(k==='Escape'||k==='KeyP') {
       if(ui.screen==='play') choose('pause');
       else if(ui.screen==='pause') choose('resume');
@@ -101,7 +141,7 @@
       if(k==='Space') pulse=true;
     } else if([...right,...down].includes(k)) select(1);
     else if([...left,...up].includes(k)) select(-1);
-    else if(k==='Enter'||k==='Space') choose(ui.active || buttons.find(b=>!['back','sound','full'].includes(b.id))?.id);
+    else if(k==='Enter'||k==='Space') choose(ui.screen==='map'?'launch':ui.active || buttons.find(b=>!['back','sound','full'].includes(b.id))?.id);
   });
   window.addEventListener('keyup',e=>keys.delete(e.code));
   window.addEventListener('blur',()=>{ if (ui.screen==='play') show('pause','resume'); });
@@ -115,12 +155,17 @@
     const pos=locate(e);
     canvas.style.cursor=pos.id?'pointer':ui.screen==='play'?'crosshair':'default';
     if(aim && aim.pointer===e.pointerId) aim=pos;
+    else if(pos.id?.startsWith('level')) focusLevel(+pos.id.slice(-1));
     else if(pos.id) ui.active=pos.id;
   };
   canvas.onpointerdown=e=>{
     e.preventDefault();
     Sound.start(ui.audio);
     const pos=locate(e);
+    if(pos.id?.startsWith('level')&&e.pointerType==='touch') {
+      focusLevel(+pos.id.slice(-1));
+      return draw();
+    }
     if(pos.id) choose(pos.id);
     else if(ui.screen==='play') { aim=pos;canvas.setPointerCapture(e.pointerId); }
   };
@@ -142,6 +187,15 @@
     const delta = Math.min(.12,(now-previous)/1000);
     previous=now;
     t+=delta;
+    if(ui.screen==='intro'&&!ui.hold&&!document.hidden) {
+      const before=ui.elapsed;
+      ui.elapsed+=delta;
+      const cue=(at,name)=>{ if(before<at&&ui.elapsed>=at) Sound.play(name); };
+      if(ui.chapter===0) { cue(1.59,'thunder'); cue(4.96,'thunder'); }
+      if(ui.chapter===1) cue(2.55,'outage');
+      if(ui.chapter===2) cue(4.85,'pulse');
+      if(ui.elapsed>=9) page(1);
+    }
     if(ui.screen==='play') {
       lag+=delta;
       while(lag>=Dive.STEP){

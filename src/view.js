@@ -133,9 +133,12 @@ window.createView = function (canvas) {
     button('map','Карта глибин',108,425,315,59,false,'map');
     button('help','Як грати',108,497,315,59,false,'help');
     controls();
+    const replay=area('story',108,575,193,51);
+    icon('wave',133,600,replay?gold:soft,.87);
+    label('Історія',155,601,19,replay?gold:milk,660);
     if(cont){
-      icon('star',124,631,gold);
-      label(ui.save.stars.reduce((a,b)=>a+b,0)+' / 9',147,632,18,milk,700);
+      icon('star',336,601,gold);
+      label(ui.save.stars.reduce((a,b)=>a+b,0)+' / 9',358,602,18,milk,700);
     }
     label('БАТИСКАФ   07',1172,654,14,'#dcf7ffbc',600,'right',2.4,mono);
   }
@@ -306,35 +309,161 @@ window.createView = function (canvas) {
     round('back',62,55,'back'); controls();
   }
   function chart() {
-    page('Карта глибин','МАРШРУТ ЕКСПЕДИЦІЇ');
-    for(let i=0;i<3;i++){
-      const l=Dive.levels[i], x=83+380*i, locked=i>0&&!ui.save.stars[i-1];
-      const focus=!locked&&area('level'+i,x,194,354,380);
-      const detail=['#63eddb','#cf95ff','#ff9761'][i];
-      box(x,194,354,380,23,'#04192bea',focus?gold:'#507087ae',focus?3:1.5);
-      label('0'+(i+1),x+27,234,19,detail,700,'left',1,mono);
-      label(l.depth+' м',x+325,234,19,detail,700,'right',1,mono);
-      layer(x+177,326,()=>{
-        circle(0,0,74,detail+'22',1.5);
-        circle(0,0,56,detail+'33',1.5);
-        line([-118,0,118,0],detail+'33');
-        for(let j=0;j<20;j++){
-          const a=j*tau/20; circle(86*Math.cos(a),86*Math.sin(a),1.6,detail+'66');
-        }
-        if(i===2)Art.eel(c,time,false);
-        else if(i===1)Art.mine(c,time,false);
-        else Art.jelly(c,time,false);
-      },1.18);
-      label(l.name,x+177,445,27,locked?soft:milk,750,'center');
-      if(locked){
-        icon('lock',x+177,494,soft,.88);
-        label('Пройди сектор 0'+i,x+177,536,17,soft,600,'center');
-      }else{
-        stars(x+177,493,ui.save.stars[i]);
-        label(ui.save.best[i]?'Рекорд  ·  '+ui.save.best[i].toFixed(1)+' с':l.buoys.length+(i===2?' маяків   /   ':' маяки   /   ')+l.time+' с',x+177,539,17,soft,600,'center');
-      }
+    Atlas.draw(c,time);
+    const points=[[354,201],[707,369],[434,556]];
+    const shades=['#ffafce','#d3a2ff','#ff7769'];
+    const index=ui.mapIndex??(ui.active?.startsWith('level')?Number(ui.active.slice(-1)):0);
+    const l=Dive.levels[index], hue=shades[index];
+    const locked=i=>i>0&&!ui.save.stars[i-1];
+    const mask=c.createLinearGradient(0,0,0,135);
+    mask.addColorStop(0,'#021525e8');mask.addColorStop(1,'#02152500');
+    box(0,0,1280,135,0,mask);
+    round('back',59,52,'back');
+    label('Карта глибин',104,54,34,milk,800);
+    controls();
+    box(959,25,142,48,24,'#02182ccc','#cff7ff4a',1.4);
+    icon('star',990,49,gold,1);
+    label(ui.save.stars.reduce((sum,n)=>sum+n,0)+' / 9',1045,50,21,milk,700,'center',0,mono);
+    const depth=c.createLinearGradient(0,125,0,614);
+    depth.addColorStop(0,shades[0]);depth.addColorStop(.52,shades[1]);depth.addColorStop(1,shades[2]);
+    line([44,134,44,633],'#07243a99',4);
+    line([44,134,44,633],depth,1.3);
+    for(let i=0;i<34;i++){
+      const y=135+i*15;
+      line([44,y,i%4===0?57:50,y],'#d2f3ffb0',1.4);
     }
-    center('Зірки за повернення, цілий корпус і швидкість',637,19,soft,600);
+    const paths=[
+      [354,201,482,158,456,325,570,303,638,290,639,379,707,369],
+      [707,369,726,479,587,434,596,491,605,571,491,505,434,556]
+    ];
+    paths.forEach((v,i)=>{
+      const open=!locked(i+1);
+      c.save();
+      c.beginPath();c.moveTo(v[0],v[1]);
+      c.bezierCurveTo(...v.slice(2,8));c.bezierCurveTo(...v.slice(8));
+      c.lineCap='round';c.lineJoin='round';
+      c.lineWidth=7;c.strokeStyle='#0411207d';c.stroke();
+      c.setLineDash([3,12]);c.lineDashOffset=-time*(open?11:4);
+      c.lineWidth=4;c.strokeStyle=open?'#ffe394':'#f0fcffde';c.stroke();
+      c.restore();
+    });
+    points.forEach(([x,y],i)=>{
+      const color=shades[i], selected=index===i, closed=locked(i);
+      const stars=ui.save.stars[i];
+      circle(44,y,8,ink);circle(44,y,4.7,color);
+      const tx=i===1 ? x+61 : x-66;
+      const side=i===1?'left':'right';
+      c.save();
+      c.translate(tx+(i===1?73:-91),y+3);
+      c.scale(1,.51);
+      const fog=c.createRadialGradient(0,0,45,0,0,179);
+      fog.addColorStop(0,'#030e22ee');fog.addColorStop(.52,'#030e22d6');fog.addColorStop(1,'#030e2200');
+      circle(0,0,180,fog);
+      c.restore();
+      c.save();
+      c.shadowColor='#020a19';c.shadowBlur=6;c.shadowOffsetY=2;
+      label('0'+(i+1)+'   /   '+Dive.levels[i].depth+' м',tx,y-26,15,color,750,side,1.5,mono);
+      label(Dive.levels[i].name,tx,y+2,22,milk,800,side,0,font,i===1?162:221);
+      for(let j=0;j<3;j++){
+        const sx=tx+(i===1?1:-1)*36+(j-1)*25;
+        icon('star',sx,y+33,stars>j?gold:'#90a5ba',.79);
+      }
+      c.restore();
+      const bounds=i===1?[x-54,y-54,288,109]:[x-287,y-54,343,111];
+      area('level'+i,...bounds);
+      layer(x,y,()=>{
+        if(selected){
+          const pulse=(time*.52)%1;
+          c.save();c.globalAlpha=.66*(1-pulse);
+          circle(0,0,53+29*pulse,color,2.4);c.restore();
+          circle(0,0,55,'#fff5d5',2);
+        }
+        c.save();c.shadowColor=color;c.shadowBlur=selected?26:10;
+        circle(0,3,46,'#051324');c.restore();
+        circle(0,0,44,'#031927');
+        circle(0,0,41,color,4);
+        const glaze=c.createLinearGradient(0,-37,0,39);
+        glaze.addColorStop(0,closed?'#2a3146':color);
+        glaze.addColorStop(1,closed?'#121b2c':['#e95284','#7133bf','#c02332'][i]);
+        circle(0,0,36,glaze);
+        circle(0,0,34,'#ffffff6b',2.2,-2.63,-.52);
+        if(closed)icon('lock',0,0,color,1.38);
+        else {
+          label(String(i+1),0,1,37,'#140f27',900,'center');
+          if(stars){
+            circle(30,-29,14,'#022737');circle(30,-29,12,teal);
+            line([24,-29,29,-24,36,-33],ink,3);
+          }
+        }
+      },selected?1.06: .93);
+    });
+    const [px,py]=points[index];
+    if(!locked(index)) layer(px-5,py-83+Math.sin(time*2.7)*3,()=>Art.sub(c,time,.5,false),.8,-.095);
+    const x=946,y=136,w=300;
+    c.save();c.shadowColor='#01081991';c.shadowBlur=23;c.shadowOffsetY=11;
+    box(x,y,w,458,28,'#041728e8');c.restore();
+    box(x,y,w,458,28,null,hue+'9c',1.5);
+    c.save();c.beginPath();c.roundRect(x+1,y+1,w-2,456,27);c.clip();
+    const glow=c.createRadialGradient(x+152,y+81,0,x+152,y+81,173);
+    glow.addColorStop(0,hue+'58');glow.addColorStop(1,hue+'00');
+    box(x,y,w,250,0,glow);
+    for(let r=1;r<5;r++)circle(x+150,y+88,r*29,hue+'2f',1);
+    c.restore();
+    const text=(s,y1,px,color=milk,weight=600,space=0)=>label(s,x+150,y1,px,color,weight,'center',space,font,266);
+    layer(x+150,y+82+Math.sin(time*1.6)*3,()=>{
+      if(index===0)Art.jelly(c,time,false);
+      else if(index===1)Art.mine(c,time,false);
+      else Art.eel(c,time,false);
+    },index===1?1.42:1.26);
+    text('СЕКТОР   0'+(index+1)+'   /   03',301,14,hue,750,2);
+    text(l.name,336,25,milk,800);
+    stars(x+150,376,ui.save.stars[index],.92);
+    line([x+29,406,x+w-29,406],'#abccda4d',1.1);
+    const stats=[['Маяки',l.buoys.length],['Цільовий час',l.par+' с'],['Рекорд',ui.save.best[index]?ui.save.best[index].toFixed(1).replace('.',',')+' с':'—']];
+    stats.forEach(([key,value],i)=>{
+      label(key,x+29,431+30*i,17,soft,550);
+      label(String(value),x+w-29,431+30*i,18,milk,700,'right',0,mono);
+    });
+    if(locked(index)){
+      box(x+22,517,w-44,54,14,'#cee5fc11','#a5c1de4d');
+      icon('lock',x+44,543,soft,.79);
+      label('Пройди сектор 0'+index,x+164,544,17,soft,650,'center');
+    }else button('launch',ui.save.stars[index]?'Повторити':'До завдання',x+22,517,w-44,53,true,'play');
+  }
+  const story=[
+    ['Нічний шторм','О 03:17 шторм накрив шельф. Крізь шум хвиль на містку почули голос оператора підводної станції.'],
+    ['Останній сигнал','«Один за одним згасли всі дванадцять маяків. Кораблі втрачають курс. Нам потрібна допомога».'],
+    ['Батискаф 07','«Нуль сьомий, починайте з шельфу. Відновіть зв’язок із маяками в кожному секторі й повертайтеся до шлюзу».']
+  ];
+  function intro() {
+    const n=ui.chapter, elapsed=ui.elapsed;
+    Prologue.draw(c,n,elapsed);
+    const veil=c.createLinearGradient(0,345,0,710);
+    veil.addColorStop(0,'#02101d00');veil.addColorStop(.4,'#02101dd9');veil.addColorStop(.82,'#02101dfc');veil.addColorStop(1,'#02101d');
+    box(0,345,1280,375,0,veil);
+    const top=c.createLinearGradient(0,0,0,130);
+    top.addColorStop(0,'#011324c4');top.addColorStop(1,'#01132400');
+    box(0,0,1280,130,0,top);
+    icon('wave',64,51,gold,1.16);
+    label('ПЕЛЕНГ',98,53,21,milk,800,'left',3.3);
+    round('sound',1010,51,ui.audio?'sound':'mute');
+    const skip=area('skip',1057,25,177,53);
+    box(1057,25,177,53,26,'#02122486',skip?gold:'#d5f1ff66');
+    label('Пропустити',1133,52,17,skip?gold:milk,650,'center');
+    icon('arrow',1203,51,skip?gold:milk,.72);
+    label('ПРОЛОГ   /   0'+(n+1),75,457,15,gold,720,'left',2);
+    label(story[n][0],73,503,45,milk,800);
+    wrap(story[n][1],75,559,841,24,'#d7ebf7');
+    if(n>0)round('prevScene',940,566,'back');
+    const end={map:'До карти',home:'До меню',sector:'До завдання'};
+    button('scene',n===2?end[ui.destination]:'Далі',988,536,217,58,true,'arrow');
+    round('hold',94,666,ui.hold?'play':'pause');
+    for(let i=0;i<3;i++){
+      box(139+i*360,664,347,4,2,'#59728175');
+      const fraction=i<n?1:i===n?Math.min(elapsed/9,1):0;
+      if(fraction>0)box(139+i*360,664,347*fraction,4,2,i===n?gold:'#b7e5df');
+    }
+    if(!ui.hold&&elapsed<.46)shade(.85*(1-elapsed/.46));
   }
   function wrap(text,x,y,w,px,color=soft) {
     c.font='500 '+px+'px '+font;
@@ -436,6 +565,7 @@ window.createView = function (canvas) {
     c.save(); c.lineJoin='round'; c.lineCap='round';
     if(ui.screen==='home') home();
     else if(ui.screen==='map') chart();
+    else if(ui.screen==='intro') intro();
     else if(ui.screen==='help') help();
     else if(ui.screen==='brief') brief();
     else if(ui.screen==='upgrade') upgrade();

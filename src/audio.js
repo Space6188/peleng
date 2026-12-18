@@ -46,6 +46,15 @@ window.Sound = (() => {
       tone(815, 1.6, .08, .3);
     }
     if (name === 'hit') tone(136, .45, .29, 0, 25, 'triangle');
+    if (name === 'thunder') {
+      tone(121, 1.65, .15, 0, 32, 'triangle', .025);
+      tone(81, 2.45, .2, .08, 39, 'sine', .13);
+      tone(90, 1.6, .08, .38, 46, 'triangle', .23);
+    }
+    if (name === 'outage') {
+      tone(440, .6, .09, 0, 220);
+      tone(330, .75, .1, .24, 165);
+    }
     if (name === 'click') tone(470, .15, .12, 0, 660);
     const notes = {supply: [523, 784], beacon: [440, 659, 880], win: [330, 440, 659, 880, 988, 1318], loss: [247, 196, 165, 110]};
     notes[name]?.forEach((hz, i) => tone(hz, .9, .16, i * .135));
