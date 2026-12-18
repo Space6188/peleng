@@ -246,6 +246,13 @@ window.createView = function (canvas) {
         label(ready?'ШЛЮЗ':String(s.buoys.indexOf(q)+1),mx,my+38,15,color,750,'center');
       }
     }
+    if(ui.screen==='play' && ui.aim) {
+      const {x,y}=ui.aim;
+      const r=19+Math.sin(time*5)*2;
+      circle(x,y,r,'#021424aa',5);
+      circle(x,y,r,teal,2.4);
+      circle(x,y,4,'#ffec92');
+    }
     hud(s);
   }
   function shadeHit(alpha) {
@@ -504,7 +511,7 @@ window.createView = function (canvas) {
   function help() {
     page('Як грати','БОРТОВИЙ ДОВІДНИК');
     const rows=[
-      ['Рух', 'Стрілки, WASD або утримуй вказівник у напрямку руху.'],
+      ['Рух', 'Стрілки, WASD або затисни й веди мишею чи пальцем.'],
       ['Маяки', 'Підпливи до кожного жовтого маяка. Зелений уже працює.'],
       ['Сонар', 'Пробіл показує напрямки на 4 с і зупиняє ворогів поруч на 2,5 с.'],
       ['Небезпека', 'Медузи, міни та вугри псують корпус. Стрілки у воді позначають течію.'],
