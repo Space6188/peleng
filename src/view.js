@@ -252,6 +252,12 @@ window.createView = function (canvas) {
   }
   function hud(s) {
     const glass='#031629e0', edge='#b5e9ff40', safe=s.left>18?teal:'#ff7859';
+    const px=s.player.x-camera.x, py=s.player.y-camera.y;
+    const fade=(x,y,w,h)=>{
+      const dx=Math.max(x-px,px-x-w,0),dy=Math.max(y-py,py-y-h,0);
+      c.globalAlpha=Dive.clamp(Math.hypot(dx,dy)/68,.18,1);
+    };
+    fade(25,23,333,59);
     box(25,23,333,59,17,glass,edge);
     icon('shield',54,52,milk,.87);
     for(let i=0;i<s.maxHp;i++) box(77+i*26,44,21,16,5,i<s.hp?'#ff8b67':'#344655');
@@ -260,14 +266,17 @@ window.createView = function (canvas) {
     label(Math.ceil(s.left-1e-9)+' с',238,52,21,milk,700);
     circle(326,52,14,'#335360',3);
     circle(326,52,14,safe,3,-Math.PI*.5,-Math.PI*.5+tau*Math.min(1,s.left/s.level.time));
+    fade(471,23,338,59);
     box(471,23,338,59,17,glass,edge);
     icon('wave',501,52,s.count===s.buoys.length?teal:gold);
     label(s.count===s.buoys.length?'До шлюзу':'Маяки',531,53,21,milk,700);
     label(s.count+' / '+s.buoys.length,777,53,20,gold,750,'right',.4,mono);
+    fade(979,23,270,59);
     box(979,23,138,59,17,glass,edge);
     label('↓ '+s.level.depth+' м',1048,53,19,milk,600,'center',0,mono);
     round('sound',1156,52,ui.audio?'sound':'mute');
     round('pause',1222,52,'pause');
+    fade(26,619,255,76);
     const active=area('pulse',26,619,255,76), color=s.cooldown?soft:teal;
     box(26,619,255,76,19,glass,active?gold:edge,1.5);
     circle(68,657,25,'#2b4959',3);
@@ -275,6 +284,7 @@ window.createView = function (canvas) {
     icon('wave',68,657,color,1.14);
     label(s.cooldown?'Готовий за '+Math.ceil(s.cooldown)+' с':'Сонар готовий',109,645,19,color,700);
     label('ПРОБІЛ',109,672,14,soft,600,'left',1.6);
+    fade(400,630,480,53);
     let note=s.noticeTime>0?s.notice:'';
     if(!note && s.count===s.buoys.length) note='Повернися до станції';
     else if(!note && s.index===0 && s.count===0 && s.elapsed<15) note=s.scan>0?'Рухайся до жовтого маяка':'Рухайся стрілками  ·  Пробіл — пошук';
@@ -283,6 +293,7 @@ window.createView = function (canvas) {
       box(400,630,480,53,16,glass,edge);
       label(note,640,657,20,milk,600,'center',0,font,450);
     }
+    c.globalAlpha=1;
   }
   function stars(x,y,total,size=1) {
     for(let i=0;i<3;i++)icon('star',x+(i-1)*35*size,y,i<total?gold:'#426074',size);
