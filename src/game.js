@@ -300,7 +300,7 @@ window.createGame = function (canvas, host) {
     draw();
     if(!host) requestAnimationFrame(frame);
   }
-  // An embedded session can take over a running demonstration without touching player saves.
+
   if(host) {
     host.frame=frame;
     host.enter=(model,clock)=>{
